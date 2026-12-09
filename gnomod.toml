@@ -1,0 +1,2 @@
+module = "gno.land/r/buildproof/registry"
+gno = "0.9"
