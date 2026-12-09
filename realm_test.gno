@@ -26,7 +26,7 @@ func TestAddWorkCapturesSigner(cur realm, t *testing.T) {
 	}
 
 	record := GetRecord(RecordCount())
-	if record.Creator != string(creator) {
+	if record.Creator != creator.String() {
 		t.Fatal("creator must match the originating signer")
 	}
 	if record.Version != 1 {
