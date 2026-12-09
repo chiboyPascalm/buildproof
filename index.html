@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#10131b">
+  <meta name="gnoconnect:rpc" content="https://rpc.onyx.testnets.gno.land:443">
+  <meta name="gnoconnect:chainid" content="onyx-1">
+  <meta name="gnoconnect:txdomains" content="auto">
+  <title>BuildProof — Verifiable work records</title>
+  <style>
+    :root{color-scheme:dark;--bg:#10131b;--panel:#191e29;--line:#2c3443;--muted:#a7b0c1;--text:#f4f6fb;--accent:#b8f36b;--accent2:#d7ff9c;--danger:#ff9d9d}
+    *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 15% 0%,#253044 0,transparent 45%),var(--bg);color:var(--text);font:15px/1.55 Inter,ui-sans-serif,system-ui,-apple-system,sans-serif}
+    main{max-width:980px;margin:auto;padding:32px 20px 72px}.top{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:68px}.brand{font-weight:800;letter-spacing:-.04em;font-size:21px}.brand span{color:var(--accent)}button,.button{border:0;border-radius:12px;background:var(--accent);color:#17200f;padding:12px 17px;font-weight:750;cursor:pointer;text-decoration:none}button:disabled{opacity:.45;cursor:not-allowed}.secondary{background:#252d3b;color:var(--text);border:1px solid var(--line)}.eyebrow{color:var(--accent);text-transform:uppercase;letter-spacing:.15em;font-size:11px;font-weight:800}.hero{max-width:740px;margin-bottom:38px}.hero h1{font-size:clamp(40px,8vw,72px);line-height:1.02;letter-spacing:-.065em;margin:12px 0 18px}.hero p{color:var(--muted);font-size:18px;max-width:660px}.grid{display:grid;grid-template-columns:1.2fr .8fr;gap:18px}.panel{background:linear-gradient(145deg,#1c2330,#171c26);border:1px solid var(--line);border-radius:20px;padding:24px}.panel h2{font-size:19px;margin:0 0 5px}.sub{color:var(--muted);font-size:13px;margin:0 0 20px}.field{margin:15px 0}.field label{display:block;font-size:13px;color:#d5dbea;margin-bottom:7px}.field input{width:100%;padding:13px 14px;border:1px solid var(--line);border-radius:11px;background:#10151e;color:var(--text);font:inherit}.field input:focus{outline:2px solid #9bd34f;border-color:transparent}.filebox{border:1px dashed #586477;border-radius:12px;padding:16px;background:#131923}.filebox input{max-width:100%}.digest{font:12px/1.5 ui-monospace,monospace;color:var(--accent2);overflow-wrap:anywhere;margin-top:10px}.status{padding:12px;border:1px solid var(--line);border-radius:11px;color:var(--muted);font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere;margin-top:14px}.status.good{border-color:#547c37;color:#d8ffb4}.status.bad{border-color:#8d4848;color:var(--danger)}.steps{display:grid;gap:16px;margin-top:20px}.step{display:flex;gap:12px;align-items:flex-start}.num{width:27px;height:27px;display:grid;place-items:center;border-radius:50%;background:#293443;color:var(--accent);font-weight:800;flex:none}.step b{display:block;font-size:14px}.step small{color:var(--muted)}.foot{color:var(--muted);font-size:12px;margin-top:24px}.foot a{color:var(--accent2)}.links{display:flex;gap:10px;flex-wrap:wrap;margin-top:15px}.hide{display:none!important}@media(max-width:760px){.grid{grid-template-columns:1fr}.top{margin-bottom:48px}.panel{padding:19px}}
+  </style>
+</head>
+<body>
+<main>
+  <nav class="top"><div class="brand">BUILD<span>PROOF</span></div><button id="connect" class="secondary">Connect Adena</button></nav>
+  <section class="hero">
+    <div class="eyebrow">Proof of creation · Gno.land</div>
+    <h1>Your work.<br>Its fingerprint.<br>On-chain.</h1>
+    <p>Publish a SHA-256 fingerprint linked to your wallet. Keep a public, append-only trail as your work evolves.</p>
+  </section>
+  <section class="grid">
+    <div class="panel">
+      <h2>Register a work</h2>
+      <p class="sub">Your file is hashed in this browser. The file itself is never uploaded.</p>
+      <div class="field"><label for="title">Work title</label><input id="title" maxlength="120" placeholder="e.g. First product design"></div>
+      <div class="field"><label for="url">Public reference URL (HTTPS)</label><input id="url" type="url" placeholder="https://example.com/my-work"></div>
+      <div class="field filebox"><label for="file">Choose the exact file to fingerprint</label><input id="file" type="file"><div id="digest" class="digest">SHA-256: waiting for a file</div></div>
+      <button id="register" disabled>Connect wallet and choose file</button>
+      <div id="status" class="status" role="status">Not connected. Your file remains on this device.</div>
+    </div>
+    <aside class="panel">
+      <h2>How BuildProof works</h2>
+      <p class="sub">A transparent record, not a claim of legal ownership.</p>
+      <div class="steps">
+        <div class="step"><div class="num">1</div><div><b>Fingerprint locally</b><small>SHA-256 is calculated from the selected file bytes in your browser.</small></div></div>
+        <div class="step"><div class="num">2</div><div><b>Sign with your wallet</b><small>Your Gno wallet submits the digest and reference to the realm.</small></div></div>
+        <div class="step"><div class="num">3</div><div><b>Verify the record</b><small>The realm retains the signer, digest, version, and block height.</small></div></div>
+      </div>
+      <div class="field"><label for="realm">Deployed BuildProof realm path</label><input id="realm" placeholder="gno.land/r/g1.../buildproof"></div>
+      <div class="links"><a id="realmLink" class="button secondary" target="_blank" rel="noopener">Open realm</a><a class="button secondary" href="https://faucet.gno.land/" target="_blank" rel="noopener">Onyx faucet</a></div>
+      <p class="foot">Onyx testnet · Chain ID: onyx-1</p>
+    </aside>
+  </section>
+  <p class="foot">BuildProof records a wallet's submission of a digest. It does not prove authorship, legal ownership, or the contents of a reference URL. Never enter a wallet recovery phrase on this site.</p>
+  <p class="foot"><a href="https://github.com/chiboyPascalm/buildproof" target="_blank" rel="noopener">Open-source project</a> · <a href="https://docs.gno.land/users/third-party-wallets/" target="_blank" rel="noopener">Wallet documentation</a></p>
+</main>
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  let account = null, digestHex = "";
+  const status = (message, kind="") => { $("status").textContent=message; $("status").className="status "+kind; };
+  const accountAddress = value => value?.data?.address || value?.data?.account?.address || value?.address || value?.account?.address || "";
+  const realmPath = () => $("realm").value.trim().replace(/^\/+|\/+$/g,"");
+  const refresh = () => {
+    $("register").disabled = !(account && digestHex && $("title").value.trim() && $("url").value.trim().startsWith("https://") && realmPath().startsWith("gno.land/r/"));
+    $("register").textContent = "Register on Gno.land";
+    const path=realmPath();
+    $("realmLink").href = path.startsWith("gno.land/r/") ? "https://testnets.gno.land/"+path.slice("gno.land/".length) : "https://testnets.gno.land/";
+  };
+  $("connect").addEventListener("click", async () => {
+    try {
+      if (!window.adena) throw new Error("Adena wallet was not detected. Open this page in a browser with the Adena extension installed.");
+      if (window.adena.AddEstablish) await window.adena.AddEstablish("BuildProof");
+      const result = await window.adena.GetAccount();
+      const address = accountAddress(result);
+      if (!address) throw new Error("Wallet did not return an account address. Check that Adena is unlocked and connected to Onyx.");
+      account=address;
+      $("connect").textContent=address.slice(0,9)+"…"+address.slice(-6);
+      status("Wallet connected: "+address+"\nNetwork: Onyx testnet (onyx-1)","good");
+      refresh();
+    } catch(e) { status(e.message || String(e),"bad"); }
+  });
+  $("file").addEventListener("change", async event => {
+    digestHex="";
+    const file=event.target.files?.[0];
+    if (!file) { $("digest").textContent="SHA-256: waiting for a file"; refresh(); return; }
+    try {
+      const bytes=await file.arrayBuffer();
+      const hash=await crypto.subtle.digest("SHA-256",bytes);
+      digestHex=Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,"0")).join("");
+      $("digest").textContent="SHA-256: "+digestHex;
+      status("Fingerprint ready for "+file.name+". The file has not been uploaded.","good");
+    } catch(e) { status("Could not fingerprint this file: "+e.message,"bad"); }
+    refresh();
+  });
+  ["title","url","realm"].forEach(id => $(id).addEventListener("input",refresh));
+  $("register").addEventListener("click", async () => {
+    try {
+      if (!window.adena || !account) throw new Error("Connect your Adena wallet first.");
+      const path=realmPath();
+      if (!path.startsWith("gno.land/r/")) throw new Error("Enter the deployed realm package path first.");
+      if (!digestHex) throw new Error("Choose a file to fingerprint first.");
+      if (!$("url").value.trim().startsWith("https://")) throw new Error("Reference URL must start with https://");
+      status("Waiting for wallet confirmation…");
+      const response=await window.adena.DoContract({
+        messages:[{type:"/vm.m_call",value:{caller:account,func:"AddWork",send:"",pkg_path:path,args:[$("title").value.trim(),$("url").value.trim(),digestHex]}}],
+        gasFee:1,
+        gasWanted:3000000
+      });
+      status("Wallet response received:\n"+JSON.stringify(response,null,2)+"\n\nCheck the transaction and public realm before treating the record as confirmed.","good");
+    } catch(e) { status(e.message || String(e),"bad"); }
+  });
+  refresh();
+})();
+</script>
+</body>
+</html>
