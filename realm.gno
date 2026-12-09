@@ -1,6 +1,7 @@
 package registry
 
 import (
+	"chain"
 	"chain/runtime"
 	"chain/runtime/unsafe"
 	"strconv"
@@ -62,13 +63,14 @@ func AddWork(_ realm, title, referenceURL, digest string) int {
 	record := WorkVersion{
 		ID:            id,
 		Version:       1,
-		Creator:       string(unsafe.OriginCaller()),
+		Creator:       unsafe.OriginCaller().String(),
 		Title:         strings.TrimSpace(title),
 		ReferenceURL:  referenceURL,
 		SHA256:        strings.ToLower(digest),
 		CreatedHeight: runtime.ChainHeight(),
 	}
 	workVersions = append(workVersions, record)
+	chain.Emit("BuildProofWorkRegistered", "work_id", strconv.Itoa(id), "creator", record.Creator, "digest", record.SHA256)
 	return id
 }
 
@@ -93,7 +95,7 @@ func AddVersion(_ realm, workID int, referenceURL, digest string) int {
 	if !found {
 		panic("work not found")
 	}
-	caller := string(unsafe.OriginCaller())
+	caller := unsafe.OriginCaller().String()
 	if caller != original.Creator {
 		panic("only the original creator may add a version")
 	}
@@ -115,6 +117,7 @@ func AddVersion(_ realm, workID int, referenceURL, digest string) int {
 		CreatedHeight: runtime.ChainHeight(),
 	}
 	workVersions = append(workVersions, record)
+	chain.Emit("BuildProofVersionAdded", "work_id", strconv.Itoa(workID), "version", strconv.Itoa(version), "creator", record.Creator, "digest", record.SHA256)
 	return version
 }
 
