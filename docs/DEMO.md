@@ -11,4 +11,4 @@
 
 For the hackathon recording, show the wallet address, transaction confirmation, realm package path, and public record. Never show a mnemonic or private key.
 
-The browser client and live testnet deployment are not yet included in this initial repository commit.
+The browser client is included in `index.html`. The live testnet deployment and a public hosted frontend are still pending.
