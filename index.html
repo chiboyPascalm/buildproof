@@ -59,7 +59,7 @@
     $("register").disabled = !(account && digestHex && $("title").value.trim() && $("url").value.trim().startsWith("https://") && realmPath().startsWith("gno.land/r/"));
     $("register").textContent = "Register on Gno.land";
     const path=realmPath();
-    $("realmLink").href = path.startsWith("gno.land/r/") ? "https://testnets.gno.land/"+path.slice("gno.land/".length) : "https://testnets.gno.land/";
+    $("realmLink").href = path.startsWith("gno.land/r/") ? "https://latest.testnets.gno.land/"+path.slice("gno.land/".length) : "https://latest.testnets.gno.land/";
   };
   $("connect").addEventListener("click", async () => {
     try {
