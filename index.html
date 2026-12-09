@@ -24,9 +24,10 @@
   </section>
   <section class="grid">
     <div class="panel">
-      <h2>Register a work</h2>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap"><h2 id="formHeading">Register a work</h2><div style="display:flex;gap:7px"><button id="newMode" class="secondary" type="button">New work</button><button id="versionMode" class="secondary" type="button">Add version</button></div></div>
       <p class="sub">Your file is hashed in this browser. The file itself is never uploaded.</p>
-      <div class="field"><label for="title">Work title</label><input id="title" maxlength="120" placeholder="e.g. First product design"></div>
+      <div class="field" id="titleField"><label for="title">Work title</label><input id="title" maxlength="120" placeholder="e.g. First product design"></div>
+      <div class="field hide" id="workIdField"><label for="workId">Existing work ID</label><input id="workId" type="number" min="1" step="1" placeholder="Enter the original work ID"></div>
       <div class="field"><label for="url">Public reference URL (HTTPS)</label><input id="url" type="url" placeholder="https://example.com/my-work"></div>
       <div class="field filebox"><label for="file">Choose the exact file to fingerprint</label><input id="file" type="file"><div id="digest" class="digest">SHA-256: waiting for a file</div></div>
       <button id="register" disabled>Connect wallet and choose file</button>
@@ -51,13 +52,21 @@
 <script>
 (() => {
   const $ = id => document.getElementById(id);
-  let account = null, digestHex = "";
+  let account = null, digestHex = "", mode = "new";
   const status = (message, kind="") => { $("status").textContent=message; $("status").className="status "+kind; };
   const accountAddress = value => value?.data?.address || value?.data?.account?.address || value?.address || value?.account?.address || "";
   const realmPath = () => $("realm").value.trim().replace(/^\/+|\/+$/g,"");
   const refresh = () => {
-    $("register").disabled = !(account && digestHex && $("title").value.trim() && $("url").value.trim().startsWith("https://") && realmPath().startsWith("gno.land/r/"));
-    $("register").textContent = "Register on Gno.land";
+    const workValid = mode === "new" ? !!$("title").value.trim() : Number.isInteger(Number($("workId").value)) && Number($("workId").value) > 0;
+    $("register").disabled = !(account && digestHex && workValid && $("url").value.trim().startsWith("https://") && realmPath().startsWith("gno.land/r/"));
+    $("register").textContent = mode === "new" ? "Register on Gno.land" : "Append version on Gno.land";
+    $("formHeading").textContent = mode === "new" ? "Register a work" : "Append a version";
+    $("titleField").classList.toggle("hide", mode !== "new");
+    $("workIdField").classList.toggle("hide", mode !== "version");
+    $("newMode").style.background = mode === "new" ? "var(--accent)" : "#252d3b";
+    $("newMode").style.color = mode === "new" ? "#17200f" : "var(--text)";
+    $("versionMode").style.background = mode === "version" ? "var(--accent)" : "#252d3b";
+    $("versionMode").style.color = mode === "version" ? "#17200f" : "var(--text)";
     const path=realmPath();
     $("realmLink").href = path.startsWith("gno.land/r/") ? "https://latest.testnets.gno.land/"+path.slice("gno.land/".length) : "https://latest.testnets.gno.land/";
   };
@@ -87,7 +96,9 @@
     } catch(e) { status("Could not fingerprint this file: "+e.message,"bad"); }
     refresh();
   });
-  ["title","url","realm"].forEach(id => $(id).addEventListener("input",refresh));
+  ["title","url","realm","workId"].forEach(id => $(id).addEventListener("input",refresh));
+  $("newMode").addEventListener("click", () => { mode="new"; refresh(); });
+  $("versionMode").addEventListener("click", () => { mode="version"; refresh(); });
   $("register").addEventListener("click", async () => {
     try {
       if (!window.adena || !account) throw new Error("Connect your Adena wallet first.");
@@ -96,8 +107,12 @@
       if (!digestHex) throw new Error("Choose a file to fingerprint first.");
       if (!$("url").value.trim().startsWith("https://")) throw new Error("Reference URL must start with https://");
       status("Waiting for wallet confirmation…");
+      const func = mode === "new" ? "AddWork" : "AddVersion";
+      const args = mode === "new"
+        ? [$("title").value.trim(),$("url").value.trim(),digestHex]
+        : [String(Number($("workId").value)),$("url").value.trim(),digestHex];
       const response=await window.adena.DoContract({
-        messages:[{type:"/vm.m_call",value:{caller:account,func:"AddWork",send:"",pkg_path:path,args:[$("title").value.trim(),$("url").value.trim(),digestHex]}}],
+        messages:[{type:"/vm.m_call",value:{caller:account,func,send:"",pkg_path:path,args}}],
         gasFee:1,
         gasWanted:3000000
       });
