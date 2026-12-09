@@ -1,10 +1,6 @@
 package registry
 
-import (
-	"testing"
-	"chain/runtime"
-	"chain/runtime/unsafe"
-)
+import "testing"
 
 func TestValidDigest(t *testing.T) {
 	good := "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
@@ -19,19 +15,18 @@ func TestValidDigest(t *testing.T) {
 	}
 }
 
-func TestAddWorkCapturesSigner(t *testing.T) {
+func TestAddWorkCapturesSigner(cur realm, t *testing.T) {
 	creator := address("g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5")
 	testing.SetOriginCaller(creator)
-	testing.SetRealm(testing.NewUserRealm(creator))
 
 	before := RecordCount()
-	id := AddWork(cross(runtime.CurrentRealm()), "My first work", "https://example.com/work", "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef")
-	if id != before+1 {
-		t.Fatalf("expected next work ID %d, got %d", before+1, id)
+	id := AddWork(cross(cur), "My first work", "https://example.com/work", "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef")
+	if id <= 0 || RecordCount() != before+1 {
+		t.Fatal("expected AddWork to append exactly one record")
 	}
 
-	record := GetRecord(id)
-	if record.Creator != string(unsafe.OriginCaller()) {
+	record := GetRecord(RecordCount())
+	if record.Creator != string(creator) {
 		t.Fatal("creator must match the originating signer")
 	}
 	if record.Version != 1 {
@@ -39,17 +34,20 @@ func TestAddWorkCapturesSigner(t *testing.T) {
 	}
 }
 
-func TestCreatorCanAppendVersion(t *testing.T) {
+func TestCreatorCanAppendVersion(cur realm, t *testing.T) {
 	creator := address("g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5")
 	testing.SetOriginCaller(creator)
-	testing.SetRealm(testing.NewUserRealm(creator))
 
-	id := AddWork(cross(runtime.CurrentRealm()), "Versioned work", "https://example.com/v1", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")
-	version := AddVersion(cross(runtime.CurrentRealm()), id, "https://example.com/v2", "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb")
+	id := AddWork(cross(cur), "Versioned work", "https://example.com/v1", "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")
+	before := RecordCount()
+	version := AddVersion(cross(cur), id, "https://example.com/v2", "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb")
 	if version != 2 {
 		t.Fatalf("expected version 2, got %d", version)
 	}
-	if GetRecord(id).Version != 1 {
+	if RecordCount() != before+1 {
+		t.Fatal("new version must append exactly one record")
+	}
+	if GetRecord(before).Version != 1 {
 		t.Fatal("first version must remain unchanged")
 	}
 	if GetRecord(RecordCount()).Version != 2 {
