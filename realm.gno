@@ -19,6 +19,7 @@ type WorkVersion struct {
 }
 
 var workVersions []WorkVersion
+var nextWorkID int
 
 // validDigest accepts exactly 64 hexadecimal characters (a SHA-256 digest).
 func validDigest(digest string) bool {
@@ -56,7 +57,8 @@ func validateMetadata(title, referenceURL, digest string) {
 func AddWork(_ realm, title, referenceURL, digest string) int {
 	validateMetadata(title, referenceURL, digest)
 
-	id := len(workVersions) + 1
+	nextWorkID++
+	id := nextWorkID
 	record := WorkVersion{
 		ID:            id,
 		Version:       1,
@@ -79,7 +81,18 @@ func AddVersion(_ realm, workID int, referenceURL, digest string) int {
 		panic("work not found")
 	}
 
-	original := workVersions[workID-1]
+	var original WorkVersion
+	found := false
+	for i := 0; i < len(workVersions); i++ {
+		if workVersions[i].ID == workID && workVersions[i].Version == 1 {
+			original = workVersions[i]
+			found = true
+			break
+		}
+	}
+	if !found {
+		panic("work not found")
+	}
 	caller := string(unsafe.OriginCaller())
 	if caller != original.Creator {
 		panic("only the original creator may add a version")
