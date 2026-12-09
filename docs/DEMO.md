@@ -1,6 +1,6 @@
 # BuildProof demo walkthrough
 
-1. Open the BuildProof client (to be added) and select a local file.
+1. Open `index.html` in a browser with Adena available and select a local file.
 2. Compute SHA-256 locally from the file's exact bytes.
 3. Enter a short title and an HTTPS reference to the work.
 4. Review the digest and connect a Gno wallet.
