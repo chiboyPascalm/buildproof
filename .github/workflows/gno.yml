@@ -1,0 +1,29 @@
+name: Gno checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  gno:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Gno toolchain
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/gnolang/gno/master/misc/install.sh | sh
+          echo "$HOME/.gno/bin" >> "$GITHUB_PATH"
+      - name: Show toolchain
+        run: |
+          gno version
+          gnokey version
+      - name: Format check
+        run: |
+          gno fmt ./...
+          git diff --exit-code
+      - name: Lint
+        run: gno lint ./...
+      - name: Test
+        run: gno test ./...
