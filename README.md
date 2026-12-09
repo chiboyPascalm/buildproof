@@ -17,6 +17,7 @@ BuildProof is an evidence and provenance tool. It does **not** independently est
 - Originating signer captured by the realm; the client cannot choose the creator address.
 - Creator-only version append operation.
 - Public record lookup and realm rendering.
+- Browser UI for local SHA-256 fingerprinting and Adena wallet calls.
 - Append-only records: previous versions remain available.
 
 ## Repository layout
