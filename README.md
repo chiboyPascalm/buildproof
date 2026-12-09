@@ -43,7 +43,7 @@ The Gno.land documentation's [Getting started guide](https://docs.gno.land/build
 
 ## Deploy
 
-The current public testnet is Onyx. Deployment requires a Gno wallet, testnet funds, and a package path under the deploying account's address namespace. See the official [deployment instructions](https://docs.gno.land/builders/getting-started/#deploy-to-a-shared-network).
+Before deploying, replace `your-g1-address` in `gnomod.toml` with the deploying wallet's actual `g1...` address. The realm path and the browser app's configured path must match. The current public testnet is Onyx. Deployment requires a Gno wallet, testnet funds, and a package path under the deploying account's address namespace. See the official [deployment instructions](https://docs.gno.land/builders/getting-started/#deploy-to-a-shared-network).
 
 Do not publish a wallet mnemonic or private key. Do not reuse a wallet holding valuable assets for development.
 
