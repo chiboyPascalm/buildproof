@@ -103,11 +103,11 @@
         : {workID:String(Number($("workId").value)),referenceURL:$("url").value.trim(),digest:digestHex};
       const encodedArgs = Object.entries(args).map(([key,value]) => key+"="+encodeURIComponent(value)).join("&");
       const txLink = "https://latest.testnets.gno.land/"+path.slice("gno.land/".length)+"$help&func="+func+"&"+encodedArgs;
-      const opened = window.open(txLink,"_blank","noopener,noreferrer");
+      window.open(txLink,"_blank","noopener,noreferrer");
       status(
-        (opened ? "GnoConnect request opened." : "Your browser blocked the new tab. Allow pop-ups or copy the prepared link from the address bar after retrying.")
-        + "\\nFunction: "+func
-        + "\\n\\nThis only prepares a transaction request. A compatible GnoConnect client must review and sign it. If no wallet approval appears, no transaction was sent. Never enter a recovery phrase on BuildProof.",
+        "Requested opening the GnoConnect transaction link in a new tab. Check your tabs; if it did not open, allow pop-ups and try again."
+        + "\nFunction: "+func
+        + "\n\nThis only prepares a transaction request. A compatible GnoConnect client must review and sign it. If no wallet approval appears, no transaction was sent. Never enter a recovery phrase on BuildProof.",
         "good"
       );
     } catch(e) { status(e.message || String(e),"bad"); }
