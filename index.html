@@ -59,7 +59,7 @@
   const refresh = () => {
     const workValid = mode === "new" ? !!$("title").value.trim() : Number.isInteger(Number($("workId").value)) && Number($("workId").value) > 0;
     $("register").disabled = !(account && digestHex && workValid && $("url").value.trim().startsWith("https://") && realmPath().startsWith("gno.land/r/"));
-    $("register").textContent = mode === "new" ? "Register on Gno.land" : "Append version on Gno.land";
+    $("register").textContent = !account ? (digestHex ? "Adena required to publish" : "Choose file to fingerprint") : (mode === "new" ? "Register on Gno.land" : "Append version on Gno.land");
     $("formHeading").textContent = mode === "new" ? "Register a work" : "Append a version";
     $("titleField").classList.toggle("hide", mode !== "new");
     $("workIdField").classList.toggle("hide", mode !== "version");
@@ -72,7 +72,7 @@
   };
   $("connect").addEventListener("click", async () => {
     try {
-      if (!window.adena) throw new Error("Adena wallet was not detected. Open this page in a browser with the Adena extension installed.");
+      if (!window.adena) throw new Error("Adena is not available in this browser. You can still fingerprint a non-sensitive file on this device and view existing public records. Publishing requires a browser with the Adena extension connected to Onyx (onyx-1). No transaction was sent.");
       if (typeof window.adena.AddEstablish !== "function" || typeof window.adena.GetAccount !== "function") throw new Error("This Adena version does not expose the required connection methods.");
       const established = await window.adena.AddEstablish("BuildProof");
       if (established?.status !== "success") throw new Error(established?.message || "Adena connection was not approved.");
@@ -129,6 +129,7 @@
       status("Transaction submitted to Onyx.\nFunction: "+func+"\nTransaction hash: "+txHash+"\nHeight: "+height+"\n\nSubmission is not the same as independent confirmation. Verify the transaction and then check the public realm.","good");
     } catch(e) { status(e.message || String(e),"bad"); }
   });
+  if (!window.adena) status("Mobile-friendly mode: file fingerprinting and public record viewing are available. Wallet signing is not available in this browser. To publish, use a supported browser with the Adena extension on Onyx (onyx-1). No file is uploaded and no transaction is sent.");
   refresh();
 })();
 </script>
