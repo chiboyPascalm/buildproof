@@ -1,4 +1,4 @@
-package registry
+package buildproof
 
 import (
 	"chain"
