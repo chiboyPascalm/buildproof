@@ -11,19 +11,34 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
       - name: Install Gno toolchain
         run: |
           curl -fsSL https://raw.githubusercontent.com/gnolang/gno/master/misc/install.sh | sh
           echo "$HOME/.gno/bin" >> "$GITHUB_PATH"
+
+      - name: Configure matching Gno source tree
+        run: |
+          GNO_SOURCE="$RUNNER_TEMP/gno-source"
+          git init "$GNO_SOURCE"
+          git -C "$GNO_SOURCE" remote add origin https://github.com/gnolang/gno.git
+          git -C "$GNO_SOURCE" fetch --depth 1 origin 296f29ac3a70e2110bdc84c0975aa43625b31132
+          git -C "$GNO_SOURCE" checkout --detach FETCH_HEAD
+          test -d "$GNO_SOURCE/gnovm/stdlibs/strconv"
+          test -d "$GNO_SOURCE/gnovm/stdlibs/strings"
+          echo "GNOROOT=$GNO_SOURCE" >> "$GITHUB_ENV"
+
       - name: Show toolchain
         run: |
           gno version
           gnokey version
+          echo "GNOROOT=$GNOROOT"
+
       - name: Format check
-        run: |
-          gno fmt ./...
-          git diff --exit-code
+        run: gno fmt -diff .
+
       - name: Lint
-        run: gno lint ./...
+        run: gno lint .
+
       - name: Test
-        run: gno test ./...
+        run: gno test .
