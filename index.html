@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#10131b">
   <meta name="gnoconnect:rpc" content="https://rpc.onyx.testnets.gno.land:443">
   <meta name="gnoconnect:chainid" content="onyx-1">
-  <meta name="gnoconnect:txdomains" content="auto">
+  <meta name="gnoconnect:txdomains" content="auto,latest.testnets.gno.land">
   <title>BuildProof — Verifiable work records</title>
   <style>
     :root{color-scheme:dark;--bg:#10131b;--panel:#191e29;--line:#2c3443;--muted:#a7b0c1;--text:#f4f6fb;--accent:#b8f36b;--accent2:#d7ff9c;--danger:#ff9d9d}
@@ -31,6 +31,7 @@
       <div class="field"><label for="url">Public reference URL (HTTPS)</label><input id="url" type="url" placeholder="https://example.com/my-work"></div>
       <div class="field filebox"><label for="file">Choose the exact file to fingerprint</label><input id="file" type="file"><div id="digest" class="digest">SHA-256: waiting for a file</div></div>
       <button id="register" disabled>Connect wallet and choose file</button>
+      <button id="gnoconnect" class="secondary" type="button" disabled>Prepare GnoConnect request</button>
       <div id="status" class="status" role="status">Not connected. Your file remains on this device.</div>
     </div>
     <aside class="panel">
@@ -60,6 +61,7 @@
     const workValid = mode === "new" ? !!$("title").value.trim() : Number.isInteger(Number($("workId").value)) && Number($("workId").value) > 0;
     $("register").disabled = !(account && digestHex && workValid && $("url").value.trim().startsWith("https://") && realmPath().startsWith("gno.land/r/"));
     $("register").textContent = !account ? (digestHex ? "Adena required to publish" : "Choose file to fingerprint") : (mode === "new" ? "Register on Gno.land" : "Append version on Gno.land");
+    $("gnoconnect").disabled = !(digestHex && workValid && $("url").value.trim().startsWith("https://") && realmPath().startsWith("gno.land/r/"));
     $("formHeading").textContent = mode === "new" ? "Register a work" : "Append a version";
     $("titleField").classList.toggle("hide", mode !== "new");
     $("workIdField").classList.toggle("hide", mode !== "version");
@@ -87,6 +89,27 @@
       $("connect").textContent=address.slice(0,9)+"…"+address.slice(-6);
       status("Wallet connected: "+address+"\nNetwork verified: "+connectedChainId,"good");
       refresh();
+    } catch(e) { status(e.message || String(e),"bad"); }
+  });
+  $("gnoconnect").addEventListener("click", () => {
+    try {
+      const path=realmPath();
+      if (!digestHex) throw new Error("Choose a file to fingerprint first.");
+      if (!$("url").value.trim().startsWith("https://")) throw new Error("Reference URL must start with https://");
+      if (!path.startsWith("gno.land/r/")) throw new Error("Enter the deployed realm package path first.");
+      const func = mode === "new" ? "AddWork" : "AddVersion";
+      const args = mode === "new"
+        ? {title:$("title").value.trim(),referenceURL:$("url").value.trim(),digest:digestHex}
+        : {workID:String(Number($("workId").value)),referenceURL:$("url").value.trim(),digest:digestHex};
+      const encodedArgs = Object.entries(args).map(([key,value]) => key+"="+encodeURIComponent(value)).join("&");
+      const txLink = "https://latest.testnets.gno.land/"+path.slice("gno.land/".length)+"$help&func="+func+"&"+encodedArgs;
+      const opened = window.open(txLink,"_blank","noopener,noreferrer");
+      status(
+        (opened ? "GnoConnect request opened." : "Your browser blocked the new tab. Allow pop-ups or copy the prepared link from the address bar after retrying.")
+        + "\\nFunction: "+func
+        + "\\n\\nThis only prepares a transaction request. A compatible GnoConnect client must review and sign it. If no wallet approval appears, no transaction was sent. Never enter a recovery phrase on BuildProof.",
+        "good"
+      );
     } catch(e) { status(e.message || String(e),"bad"); }
   });
   $("file").addEventListener("change", async event => {
