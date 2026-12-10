@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#10131b">
   <meta name="gnoconnect:rpc" content="https://rpc.onyx.testnets.gno.land:443">
   <meta name="gnoconnect:chainid" content="onyx-1">
-  <meta name="gnoconnect:txdomains" content="auto">
+  <meta name="gnoconnect:txdomains" content="auto,latest.testnets.gno.land">
   <title>BuildProof — Verifiable work records</title>
   <style>
     :root{color-scheme:dark;--bg:#10131b;--panel:#191e29;--line:#2c3443;--muted:#a7b0c1;--text:#f4f6fb;--accent:#b8f36b;--accent2:#d7ff9c;--danger:#ff9d9d}
@@ -16,7 +16,7 @@
 </head>
 <body>
 <main>
-  <nav class="top"><div class="brand">BUILD<span>PROOF</span></div><button id="connect" class="secondary">Connect Adena</button></nav>
+  <nav class="top"><div class="brand">BUILD<span>PROOF</span></div><button id="prepareTop" class="secondary" type="button">Prepare transaction</button></nav>
   <section class="hero">
     <div class="eyebrow">Proof of creation · Gno.land</div>
     <h1>Your work.<br>Its fingerprint.<br>On-chain.</h1>
@@ -30,7 +30,8 @@
       <div class="field hide" id="workIdField"><label for="workId">Existing work ID</label><input id="workId" type="number" min="1" step="1" placeholder="Enter the original work ID"></div>
       <div class="field"><label for="url">Public reference URL (HTTPS)</label><input id="url" type="url" placeholder="https://example.com/my-work"></div>
       <div class="field filebox"><label for="file">Choose the exact file to fingerprint</label><input id="file" type="file"><div id="digest" class="digest">SHA-256: waiting for a file</div></div>
-      <button id="register" disabled>Connect wallet and choose file</button>
+      <button id="gnoconnect" type="button" disabled>Open GnoConnect request</button>
+      <p class="sub">Adena browser injection is not required to prepare this request. A compatible GnoConnect wallet must still review and sign before anything is submitted.</p>
       <div id="status" class="status" role="status">Not connected. Your file remains on this device.</div>
     </div>
     <aside class="panel">
@@ -38,7 +39,7 @@
       <p class="sub">A transparent record, not a claim of legal ownership.</p>
       <div class="steps">
         <div class="step"><div class="num">1</div><div><b>Fingerprint locally</b><small>SHA-256 is calculated from the selected file bytes in your browser.</small></div></div>
-        <div class="step"><div class="num">2</div><div><b>Sign with your wallet</b><small>Your Gno wallet submits the digest and reference to the realm.</small></div></div>
+        <div class="step"><div class="num">2</div><div><b>Review and sign</b><small>A compatible GnoConnect wallet must review the prepared request and explicitly approve it.</small></div></div>
         <div class="step"><div class="num">3</div><div><b>Verify the record</b><small>The realm retains the signer, digest, version, and block height.</small></div></div>
       </div>
       <div class="field"><label for="realm">Deployed BuildProof realm path</label><input id="realm" value="gno.land/r/g1lmr0mgd750ujcs292m6r0qu2vl9ynru083kl2w/buildproof"></div>
@@ -52,14 +53,13 @@
 <script>
 (() => {
   const $ = id => document.getElementById(id);
-  let account = null, digestHex = "", mode = "new", connectedChainId = "";
+  let digestHex = "", mode = "new";
   const status = (message, kind="") => { $("status").textContent=message; $("status").className="status "+kind; };
   const accountAddress = value => value?.data?.address || value?.data?.account?.address || value?.address || value?.account?.address || "";
   const realmPath = () => $("realm").value.trim().replace(/^\/+|\/+$/g,"");
   const refresh = () => {
     const workValid = mode === "new" ? !!$("title").value.trim() : Number.isInteger(Number($("workId").value)) && Number($("workId").value) > 0;
-    $("register").disabled = !(account && digestHex && workValid && $("url").value.trim().startsWith("https://") && realmPath().startsWith("gno.land/r/"));
-    $("register").textContent = !account ? (digestHex ? "Adena required to publish" : "Choose file to fingerprint") : (mode === "new" ? "Register on Gno.land" : "Append version on Gno.land");
+    $("gnoconnect").disabled = !(digestHex && workValid && $("url").value.trim().startsWith("https://") && realmPath().startsWith("gno.land/r/"));
     $("formHeading").textContent = mode === "new" ? "Register a work" : "Append a version";
     $("titleField").classList.toggle("hide", mode !== "new");
     $("workIdField").classList.toggle("hide", mode !== "version");
@@ -70,23 +70,30 @@
     const path=realmPath();
     $("realmLink").href = path.startsWith("gno.land/r/") ? "https://latest.testnets.gno.land/"+path.slice("gno.land/".length) : "https://latest.testnets.gno.land/";
   };
-  $("connect").addEventListener("click", async () => {
+  $("prepareTop").addEventListener("click", () => {
+    $("title").focus();
+    $("title").scrollIntoView({behavior:"smooth",block:"center"});
+    status("Prepare your fingerprint and HTTPS reference below, then open the GnoConnect request. No wallet is connected and no transaction has been sent.");
+  });
+  $("gnoconnect").addEventListener("click", () => {
     try {
-      if (!window.adena) throw new Error("Adena is not available in this browser. You can still fingerprint a non-sensitive file on this device and view existing public records. Publishing requires a browser with the Adena extension connected to Onyx (onyx-1). No transaction was sent.");
-      if (typeof window.adena.AddEstablish !== "function" || typeof window.adena.GetAccount !== "function") throw new Error("This Adena version does not expose the required connection methods.");
-      const established = await window.adena.AddEstablish("BuildProof");
-      if (established?.status !== "success") throw new Error(established?.message || "Adena connection was not approved.");
-      const result = await window.adena.GetAccount();
-      const address = accountAddress(result);
-      const accountData = result?.data || {};
-      const chainId = accountData.chainId || accountData.chain_id || accountData.account?.chainId || accountData.account?.chain_id || "";
-      if (!address) throw new Error("Wallet did not return an account address. Check that Adena is unlocked.");
-      if (chainId !== "onyx-1") throw new Error("Switch Adena to the Onyx testnet (chain ID onyx-1), then reconnect. Detected: "+(chainId || "unknown network")+".");
-      account=address;
-      connectedChainId=chainId;
-      $("connect").textContent=address.slice(0,9)+"…"+address.slice(-6);
-      status("Wallet connected: "+address+"\nNetwork verified: "+connectedChainId,"good");
-      refresh();
+      const path=realmPath();
+      if (!digestHex) throw new Error("Choose a file to fingerprint first.");
+      if (!$("url").value.trim().startsWith("https://")) throw new Error("Reference URL must start with https://");
+      if (!path.startsWith("gno.land/r/")) throw new Error("Enter the deployed realm package path first.");
+      const func = mode === "new" ? "AddWork" : "AddVersion";
+      const args = mode === "new"
+        ? {title:$("title").value.trim(),referenceURL:$("url").value.trim(),digest:digestHex}
+        : {workID:String(Number($("workId").value)),referenceURL:$("url").value.trim(),digest:digestHex};
+      const encodedArgs = Object.entries(args).map(([key,value]) => key+"="+encodeURIComponent(value)).join("&");
+      const txLink = "https://latest.testnets.gno.land/"+path.slice("gno.land/".length)+"$help&func="+func+"&"+encodedArgs;
+      window.open(txLink,"_blank","noopener,noreferrer");
+      status(
+        "Requested opening the GnoConnect transaction link in a new tab. Check your tabs; if it did not open, allow pop-ups and try again."
+        + "\nFunction: "+func
+        + "\n\nThis only prepares a transaction request. A compatible GnoConnect client must review and sign it. If no wallet approval appears, no transaction was sent. Never enter a recovery phrase on BuildProof.",
+        "good"
+      );
     } catch(e) { status(e.message || String(e),"bad"); }
   });
   $("file").addEventListener("change", async event => {
@@ -105,31 +112,7 @@
   ["title","url","realm","workId"].forEach(id => $(id).addEventListener("input",refresh));
   $("newMode").addEventListener("click", () => { mode="new"; refresh(); });
   $("versionMode").addEventListener("click", () => { mode="version"; refresh(); });
-  $("register").addEventListener("click", async () => {
-    try {
-      if (!window.adena || !account) throw new Error("Connect your Adena wallet first.");
-      const path=realmPath();
-      if (!path.startsWith("gno.land/r/")) throw new Error("Enter the deployed realm package path first.");
-      if (!digestHex) throw new Error("Choose a file to fingerprint first.");
-      if (!$("url").value.trim().startsWith("https://")) throw new Error("Reference URL must start with https://");
-      status("Waiting for wallet confirmation…");
-      const func = mode === "new" ? "AddWork" : "AddVersion";
-      const args = mode === "new"
-        ? [$("title").value.trim(),$("url").value.trim(),digestHex]
-        : [String(Number($("workId").value)),$("url").value.trim(),digestHex];
-      if (connectedChainId !== "onyx-1") throw new Error("Reconnect Adena to Onyx testnet before submitting.");
-      const response=await window.adena.DoContract({
-        tx:{
-          messages:[{type:"/vm.m_call",value:{caller:account,func,send:"",pkg_path:path,args}}]
-        }
-      });
-      if (response?.status !== "success") throw new Error(response?.message || "Adena did not submit the transaction.");
-      const txHash=response?.data?.hash || "not returned";
-      const height=response?.data?.height || "pending";
-      status("Transaction submitted to Onyx.\nFunction: "+func+"\nTransaction hash: "+txHash+"\nHeight: "+height+"\n\nSubmission is not the same as independent confirmation. Verify the transaction and then check the public realm.","good");
-    } catch(e) { status(e.message || String(e),"bad"); }
-  });
-  if (!window.adena) status("Mobile-friendly mode: file fingerprinting and public record viewing are available. Wallet signing is not available in this browser. To publish, use a supported browser with the Adena extension on Onyx (onyx-1). No file is uploaded and no transaction is sent.");
+
   refresh();
 })();
 </script>

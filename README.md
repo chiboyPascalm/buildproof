@@ -21,6 +21,13 @@ BuildProof is an evidence and provenance tool. It does **not** independently est
 - Append-only records: previous versions remain available.
 - Onyx testnet deployment is live and publicly queryable.
 
+
+### Optional GnoConnect handoff
+
+The browser client also exposes an optional GnoConnect transaction-link handoff for the Onyx testnet. It prepares a realm call for `AddWork` or `AddVersion` using the locally calculated digest and the entered metadata. The handoff does not submit a transaction by itself: a compatible GnoConnect wallet/client must interpret the link and obtain the user's explicit signature.
+
+The existing Adena `window.adena` connection and `DoContract` path remain available and unchanged. GnoConnect client availability and Android wallet interoperability are not guaranteed by the BuildProof frontend; if a wallet approval screen does not appear, the request has not been signed or submitted. Never enter a recovery phrase or private key into BuildProof.
+
 ## Repository layout
 
 - `gnomod.toml` — Gno module declaration.
