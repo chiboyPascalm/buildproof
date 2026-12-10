@@ -19,7 +19,7 @@ BuildProof is an evidence and provenance tool. It does **not** independently est
 - Public record lookup and realm rendering.
 - Browser UI for local SHA-256 fingerprinting and Adena wallet calls.
 - Append-only records: previous versions remain available.
-- Onyx testnet package path configured for the project's deployment wallet.
+- Onyx testnet deployment is live and publicly queryable.
 
 ## Repository layout
 
@@ -29,6 +29,26 @@ BuildProof is an evidence and provenance tool. It does **not** independently est
 - `index.html` — browser client.
 - `docs/SECURITY.md` — security model and limitations.
 - `docs/DEMO.md` — demo walkthrough.
+
+## Create and update commitments
+
+1. Calculate the SHA-256 digest locally from the exact file being committed (for example, `sha256sum README.md`).
+2. Call `AddWork` with a title, an HTTPS reference, and the 64-character digest. The realm derives the creator from the transaction signer and creates version 1.
+3. When the file changes, calculate its digest again and call `AddVersion` with the work ID, HTTPS reference, and new digest.
+4. Only the original creator wallet can append versions. Earlier records remain in the registry.
+
+A digest only identifies the exact bytes hashed. Keep the original file and verify its digest independently when checking a commitment.
+
+## On-chain deployment
+
+- Network: Onyx testnet (`onyx-1`).
+- Package: `gno.land/r/g1lmr0mgd750ujcs292m6r0qu2vl9ynru083kl2w/buildproof`.
+- Package status: **live**.
+- Deployment height: `1751669`.
+- Deployment transaction: `zLAeWlvb3l6hYeNN1yp+yRqzaAV1q+fTI4xy9CghVFs=`.
+- Public realm: [BuildProof on Gno.land](https://gno.land/r/g1lmr0mgd750ujcs292m6r0qu2vl9ynru083kl2w/buildproof).
+
+The first test commitment (Work ID 1, Version 1) was confirmed at height `1751822`. Its transaction hash is `7BvbdWmlnbeDrL4PeB/g/jDhbIgbSWQbFpFRhrhFXwk=`.
 
 ## Develop locally
 
@@ -45,27 +65,21 @@ To apply formatting after reviewing the proposed changes, run `gno fmt -w .`.
 
 The Gno.land documentation's [Getting started guide](https://docs.gno.land/builders/getting-started/) explains installation and local development.
 
-## Deploy to Onyx testnet
-
-The configured package path is:
-
-```
-gno.land/r/g1lmr0mgd750ujcs292m6r0qu2vl9ynru083kl2w/buildproof
-```
-
-The configured network is Onyx testnet (`onyx-1`). Deployment still requires a wallet-signed package transaction and sufficient testnet funds. The package is **not considered deployed** until the transaction is confirmed and the realm can be independently queried on the network.
-
-Do not publish a wallet mnemonic or private key. Do not reuse a wallet holding valuable assets for development.
-
 ## Verification status
 
 - Gno toolchain: v1.8.1.
-- Local realm test command: `gno test .` passed on the matching Gno source checkout.
-- CI formatter and linter: pending successful GitHub Actions run.
-- Onyx deployment: pending.
-- Public hosted frontend and demo recording: pending.
+- Local realm tests: passed.
+- GitHub Actions formatter, linter, and test workflow: passed.
+- Onyx deployment and public realm rendering: verified.
+- First on-chain commitment: verified.
+- Public hosted frontend and demo recording: still to be completed.
+- License selection: pending.
 
-Test results, deployment transaction hash, and a live demo URL will be added only after independent verification.
+Test results and on-chain transaction details are included above. A hosted frontend and demo URL will be added after they are available.
+
+## Security
+
+Do not publish a wallet mnemonic or private key. Do not reuse a wallet holding valuable assets for development. Use a dedicated testnet wallet.
 
 ## License
 
