@@ -52,7 +52,7 @@
 <script>
 (() => {
   const $ = id => document.getElementById(id);
-  let account = null, digestHex = "", mode = "new";
+  let account = null, digestHex = "", mode = "new", connectedChainId = "";
   const status = (message, kind="") => { $("status").textContent=message; $("status").className="status "+kind; };
   const accountAddress = value => value?.data?.address || value?.data?.account?.address || value?.address || value?.account?.address || "";
   const realmPath = () => $("realm").value.trim().replace(/^\/+|\/+$/g,"");
@@ -73,13 +73,19 @@
   $("connect").addEventListener("click", async () => {
     try {
       if (!window.adena) throw new Error("Adena wallet was not detected. Open this page in a browser with the Adena extension installed.");
-      if (window.adena.AddEstablish) await window.adena.AddEstablish("BuildProof");
+      if (typeof window.adena.AddEstablish !== "function" || typeof window.adena.GetAccount !== "function") throw new Error("This Adena version does not expose the required connection methods.");
+      const established = await window.adena.AddEstablish("BuildProof");
+      if (established?.status !== "success") throw new Error(established?.message || "Adena connection was not approved.");
       const result = await window.adena.GetAccount();
       const address = accountAddress(result);
-      if (!address) throw new Error("Wallet did not return an account address. Check that Adena is unlocked and connected to Onyx.");
+      const accountData = result?.data || {};
+      const chainId = accountData.chainId || accountData.chain_id || accountData.account?.chainId || accountData.account?.chain_id || "";
+      if (!address) throw new Error("Wallet did not return an account address. Check that Adena is unlocked.");
+      if (chainId !== "onyx-1") throw new Error("Switch Adena to the Onyx testnet (chain ID onyx-1), then reconnect. Detected: "+(chainId || "unknown network")+".");
       account=address;
+      connectedChainId=chainId;
       $("connect").textContent=address.slice(0,9)+"…"+address.slice(-6);
-      status("Wallet connected: "+address+"\nNetwork: Onyx testnet (onyx-1)","good");
+      status("Wallet connected: "+address+"\nNetwork verified: "+connectedChainId,"good");
       refresh();
     } catch(e) { status(e.message || String(e),"bad"); }
   });
@@ -111,12 +117,16 @@
       const args = mode === "new"
         ? [$("title").value.trim(),$("url").value.trim(),digestHex]
         : [String(Number($("workId").value)),$("url").value.trim(),digestHex];
+      if (connectedChainId !== "onyx-1") throw new Error("Reconnect Adena to Onyx testnet before submitting.");
       const response=await window.adena.DoContract({
-        messages:[{type:"/vm.m_call",value:{caller:account,func,send:"",pkg_path:path,args}}],
-        gasFee:1,
-        gasWanted:3000000
+        tx:{
+          messages:[{type:"/vm.m_call",value:{caller:account,func,send:"",pkg_path:path,args}}]
+        }
       });
-      status("Wallet response received:\n"+JSON.stringify(response,null,2)+"\n\nCheck the transaction and public realm before treating the record as confirmed.","good");
+      if (response?.status !== "success") throw new Error(response?.message || "Adena did not submit the transaction.");
+      const txHash=response?.data?.hash || "not returned";
+      const height=response?.data?.height || "pending";
+      status("Transaction submitted to Onyx.\nFunction: "+func+"\nTransaction hash: "+txHash+"\nHeight: "+height+"\n\nSubmission is not the same as independent confirmation. Verify the transaction and then check the public realm.","good");
     } catch(e) { status(e.message || String(e),"bad"); }
   });
   refresh();
